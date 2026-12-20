@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Security score{% endblock %}
+{% block body %}
+  <h1>Security score</h1>
+  <p class="lede">Paste a public GitHub organization, user, or repository. You get a score out of 100, a pass or fail for five habits, and a link you can share.</p>
+
+  {% if error %}
+    <p class="banner" role="alert">{{ error }}</p>
+  {% endif %}
+
+  <form class="scan" method="post" action="{{ url_for('scan') }}">
+    <label for="target">GitHub organization or repository</label>
+    <div class="scan-row">
+      <input id="target" name="target" type="text" inputmode="url" spellcheck="false" autocapitalize="off" autocorrect="off" maxlength="500" required placeholder="https://github.com/owner/repo" value="{{ target }}">
+      <button type="submit">Score</button>
+    </div>
+  </form>
+
+  <p class="examples">Try <a href="{{ url_for('result', owner='pallets', repo='flask') }}">pallets/flask</a> or <a href="{{ url_for('result', owner='pallets') }}">pallets</a>.</p>
+
+  <h2>What is checked</h2>
+  <ul class="rubric">
+    <li>Branch protection on the default branch</li>
+    <li>Recent commits are signed and verified</li>
+    <li>Dependencies are pinned with a lockfile</li>
+    <li>SECURITY.md is present</li>
+    <li>Dependabot or Renovate is configured</li>
+  </ul>
+  <p class="note">An organization or user score averages up to 8 recently updated public repositories. Forks and archived repositories are skipped. Unknown and not-applicable checks are left out of the number.</p>
+  <p class="note">
+    {% if using_token %}
+      A personal token is configured, so GitHub's higher rate limit applies. The token stays on this server and is not part of the share link.
+    {% else %}
+      No token is set, so GitHub allows about 60 API requests an hour. Set GITHUB_TOKEN before starting the app to raise that limit. One organization scan uses roughly 30 requests.
+    {% endif %}
+  </p>
+{% endblock %}

@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}Security score{% endblock %}</title>
+    <meta name="description" content="Score a public GitHub organization or repository on five security habits.">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  </head>
+  <body>
+    <div class="wrap">
+      {% block body %}{% endblock %}
+      <footer>
+        <p>Public repositories only. This checks habits visible to the GitHub API. It is not a full audit.</p>
+      </footer>
+    </div>
+    <script src="{{ url_for('static', filename='app.js') }}"></script>
+  </body>
+</html>

@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% block title %}{% if report.score is not none %}{{ report.score }}/100 · {% endif %}{{ report.name }}{% endblock %}
+{% block body %}
+  <p class="crumb"><a href="{{ url_for('home') }}">Security score</a></p>
+  <p class="kicker">
+    {% if report.mode == "repository" %}Public repository{% else %}{{ report.kind }}{% endif %}
+    {% if report.mode == "repository" and report.default_branch %} · default branch {{ report.default_branch }}{% endif %}
+  </p>
+  <h1><a href="{{ report.html_url }}" rel="noreferrer">{{ report.name }}</a></h1>
+
+  {% if report.warning %}
+    <p class="banner" role="status">{{ report.warning }}</p>
+  {% endif %}
+  {% if report.notice %}
+    <p class="banner" role="status">{{ report.notice }}</p>
+  {% endif %}
+  {% if report.mode == "repository" and report.archived %}
+    <p class="note">This repository is archived. The score is what is still on the default branch.</p>
+  {% endif %}
+
+  <div class="score-block">
+    {% if report.score is none %}
+      <p class="score-number">—</p>
+      <p class="score-caption">No score</p>
+    {% else %}
+      <p class="score-number">{{ report.score }}</p>
+      <p class="score-caption">out of 100</p>
+    {% endif %}
+  </div>
+
+  {% if report.mode == "repository" and report.applicable %}
+    <p class="lede">{{ report.passed }} of {{ report.applicable }} checks passed.{% if report.checks | selectattr("status", "in", ["na", "unknown"]) | list %} Unknown and not-applicable checks are left out of the score.{% endif %}</p>
+  {% elif report.mode == "account" %}
+    <p class="lede">{{ report.summary }}</p>
+  {% endif %}
+
+  {% if report.checks %}
+    <ol class="checks">
+      {% for check in report.checks %}
+        <li class="check" id="{{ check.key }}">
+          <div class="check-top">
+            <span class="badge badge-{{ check.status }}">{{ check.label }}</span>
+            <h2>{{ check.title }}</h2>
+          </div>
+          <p>{{ check.why }}</p>
+          <p class="detail">{{ check.detail }}</p>
+          {% if check.fix %}
+            <p class="fix"><strong>How to fix.</strong> {{ check.fix }}</p>
+          {% endif %}
+        </li>
+      {% endfor %}
+    </ol>
+  {% endif %}
+
+  {% if report.mode == "account" and report.repos %}
+    <h2>Repositories</h2>
+    <div class="repos">
+      {% for repo in report.repos %}
+        <a class="repo-row" href="{{ url_for('result', owner=repo.owner, repo=repo.repo) }}">
+          <span>
+            <span class="repo-name">{{ repo.repo }}</span>
+            {% if repo.notice %}
+              <span class="miss">{{ repo.notice }}</span>
+            {% elif repo.misses %}
+              <span class="miss">Missed {{ repo.misses | join(", ") }}</span>
+            {% elif repo.score is not none %}
+              <span class="miss">All applicable checks passed</span>
+            {% endif %}
+          </span>
+          <strong>{% if repo.score is none %}—{% else %}{{ repo.score }}{% endif %}</strong>
+        </a>
+      {% endfor %}
+    </div>
+  {% endif %}
+
+  <div class="share">
+    <label for="share-url">Shareable results</label>
+    <div class="share-row">
+      <input id="share-url" readonly value="{{ share_url }}">
+      <button type="button" data-copy>Copy</button>
+    </div>
+  </div>
+
+  <p class="note">
+    Results are read from the public GitHub API and cached for 10 minutes.
+    {% if rate.authenticated %}A personal token is in use.{% else %}No personal token is set, so the limit is 60 requests an hour.{% endif %}
+    {% if rate.remaining is not none %} {{ rate.remaining }} of {{ rate.limit }} requests left this hour.{% endif %}
+  </p>
+{% endblock %}
